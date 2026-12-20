@@ -130,8 +130,9 @@ class DayScreen(QWidget):
         self.hint_label = QLabel(objectName="hint", alignment=Qt.AlignCenter)
         self.off_button = QPushButton("Day off  (D)")
         self.off_button.clicked.connect(self.mark_off)
-        back = QPushButton("← Back")
+        back, skip = QPushButton("← Back"), QPushButton("Skip →")
         back.clicked.connect(self.go_back)
+        skip.clicked.connect(self.advance)  # leaves the question as it was
 
         buttons = QHBoxLayout()
         buttons.addStretch()
@@ -139,6 +140,11 @@ class DayScreen(QWidget):
         buttons.addSpacing(24)
         buttons.addWidget(self.no_button)
         buttons.addStretch()
+
+        bottom = QHBoxLayout()
+        bottom.addWidget(back)
+        bottom.addStretch()
+        bottom.addWidget(skip)
 
         layout = QVBoxLayout(page)
         layout.setContentsMargins(28, 24, 28, 24)
@@ -153,7 +159,7 @@ class DayScreen(QWidget):
         layout.addSpacing(12)
         layout.addWidget(self.off_button, alignment=Qt.AlignCenter)
         layout.addStretch()
-        layout.addWidget(back, alignment=Qt.AlignLeft)
+        layout.addLayout(bottom)
 
         for key, action in (("Y", lambda: self.answer(True)),
                             ("N", lambda: self.answer(False)),
@@ -212,7 +218,8 @@ class DayScreen(QWidget):
 
         layout = QVBoxLayout(page)
         layout.setContentsMargins(28, 24, 28, 24)
-        layout.addWidget(QLabel("Day logged ✓", objectName="title", alignment=Qt.AlignCenter))
+        self.summary_title = QLabel(objectName="title", alignment=Qt.AlignCenter)
+        layout.addWidget(self.summary_title)
         layout.addSpacing(12)
         layout.addLayout(self.summary)
         layout.addStretch()
@@ -405,6 +412,7 @@ class DayScreen(QWidget):
         answered = sum(self._answer_to(a, item) is not None for a, item in questions)
         self.progress.set_value(answered / total if total else 0)
         self.progress_label.setText(f"{answered} of {total} questions answered")
+        self.summary_title.setText("Day logged ✓" if answered == total else "Some questions are still unanswered")
 
 
 # --- Month tab ---
