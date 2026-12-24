@@ -28,7 +28,7 @@ from model import (
     ARCHIVE, MONTHS, REPERTOIRE, TRIAL_DAYS, WEEKDAYS, Area, AreaReview, Evaluation, Habit, Tactic,
     format_days, mean_score, monday_of, parse_days, short_date, weekly_progress,
 )
-from storage import Log, load_areas, save_areas
+from storage import APP_FOLDER, FOLDER, Log, load_areas, save_areas
 from style import Bar, score_color
 
 
@@ -927,7 +927,8 @@ class SettingsScreen(QWidget):
 class MainWindow(QMainWindow):
     def __init__(self, areas: list[Area], log: Log):
         super().__init__()
-        self.setWindowTitle("habit-toolkit")
+        demo = FOLDER == APP_FOLDER / "demo-data"
+        self.setWindowTitle("habit-toolkit (demo data)" if demo else "habit-toolkit")
         self.day = DayScreen(areas, log)
         self.month = MonthScreen(areas, log)
         self.review = ReviewScreen(areas, log)

@@ -20,12 +20,13 @@ It starts empty: add your own areas and habits in "Settings". They are saved in
 (or `$XDG_DATA_HOME/habit-toolkit/`), away from the code, so they are never uploaded.
 Versions that kept them next to the code have them moved there the first time.
 
-To use another folder, set `HABIT_TOOLKIT_DATA`. To try the app, or a change to
-it, on made-up data instead of your own:
+To try the app, or a change to it, on made-up data instead of your own:
 ```
-python demo/make_demo.py                     # six weeks of made-up data in demo-data/
-HABIT_TOOLKIT_DATA=demo-data python main.py
+python main.py --demo        # six weeks of made-up data, kept in demo-data/
+python demo/make_demo.py     # resets demo-data/ to fresh made-up data
 ```
+To use any other folder, set `HABIT_TOOLKIT_DATA`, e.g.
+`HABIT_TOOLKIT_DATA=~/test-data python main.py`.
 
 ## Aspect
 An **aspect** is just a way to group habits into big areas of your life e.g.: sleep,
