@@ -222,9 +222,13 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Personal data: your habits and your daily log
+# Personal data: your habits and your daily log (older versions kept them here)
 config.json
 log.db
+
+# Made-up data for screenshots and testing (python demo/make_demo.py)
+demo-data/
+dev-data/
 
 # LibreOffice lock files
 .~lock.*#

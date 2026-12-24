@@ -1,6 +1,8 @@
 """Storage: the area settings (JSON) and the daily log (SQLite)."""
 
 import json
+import os
+import shutil
 import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
@@ -10,7 +12,38 @@ from model import (
     day_range, evaluate, format_days, monday_of, parse_days, review,
 )
 
-FOLDER = Path(__file__).resolve().parent
+APP_FOLDER = Path(__file__).resolve().parent
+DATA_ENV = "HABIT_TOOLKIT_DATA"
+DATA_FILES = ("config.json", "log.db")
+
+
+def _move_old_data(folder: Path) -> None:
+    """Older versions kept the data next to the code: move it to the data folder once."""
+    for name in DATA_FILES:
+        old, new = APP_FOLDER / name, folder / name
+        if old.exists() and not new.exists():
+            shutil.move(old, new)
+            print(f"Moved {old} to {new}")
+
+
+def data_folder() -> Path:
+    """Where config.json and log.db live.
+
+    $HABIT_TOOLKIT_DATA if set (e.g. a test or demo folder); otherwise
+    $XDG_DATA_HOME/habit-toolkit, usually ~/.local/share/habit-toolkit.
+    """
+    custom = os.environ.get(DATA_ENV)
+    if custom:
+        folder = Path(custom).expanduser().resolve()
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
+    folder = Path(os.environ.get("XDG_DATA_HOME") or "~/.local/share").expanduser() / "habit-toolkit"
+    folder.mkdir(parents=True, exist_ok=True)
+    _move_old_data(folder)
+    return folder
+
+
+FOLDER = data_folder()
 CONFIG_PATH = FOLDER / "config.json"
 DB_PATH = FOLDER / "log.db"
 

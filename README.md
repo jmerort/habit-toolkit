@@ -16,8 +16,16 @@ python main.py --terminal   # terminal menu, no PySide6 needed
 ```
 
 It starts empty: add your own areas and habits in "Settings". They are saved in
-`config.json`, and your daily log in `log.db`. Both files are created on your
-computer and git ignores them, so they are never uploaded.
+`config.json`, and your daily log in `log.db`, in `~/.local/share/habit-toolkit/`
+(or `$XDG_DATA_HOME/habit-toolkit/`), away from the code, so they are never uploaded.
+Versions that kept them next to the code have them moved there the first time.
+
+To use another folder, set `HABIT_TOOLKIT_DATA`. To try the app, or a change to
+it, on made-up data instead of your own:
+```
+python demo/make_demo.py                     # six weeks of made-up data in demo-data/
+HABIT_TOOLKIT_DATA=demo-data python main.py
+```
 
 ## Aspect
 An **aspect** is just a way to group habits into big areas of your life e.g.: sleep,
