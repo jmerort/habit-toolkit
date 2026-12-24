@@ -5,6 +5,7 @@ data in storage.py. It has four tabs:
 
 - Day: asks about your habits one by one (Yes/No, or the Y/N keys) and, if an
   area doesn't reach 100%, what happened. Each answer is saved right away.
+  A logged day can be edited: reviewed again, or deleted.
 - Month: grid of scores by area and day, with the notes.
 - Review: analysis of the last 7 days and the tactic you are trying out.
 - Settings: add and delete areas and habits.
@@ -130,6 +131,8 @@ class DayScreen(QWidget):
         self.hint_label = QLabel(objectName="hint", alignment=Qt.AlignCenter)
         self.off_button = QPushButton("Day off  (D)")
         self.off_button.clicked.connect(self.mark_off)
+        self.blank_button = QPushButton("Leave blank  (B)")
+        self.blank_button.clicked.connect(self.leave_blank)
         back, skip = QPushButton("← Back"), QPushButton("Skip →")
         back.clicked.connect(self.go_back)
         skip.clicked.connect(self.advance)  # leaves the question as it was
@@ -157,13 +160,19 @@ class DayScreen(QWidget):
         layout.addSpacing(8)
         layout.addWidget(self.hint_label)
         layout.addSpacing(12)
-        layout.addWidget(self.off_button, alignment=Qt.AlignCenter)
+        extra = QHBoxLayout()
+        extra.addStretch()
+        extra.addWidget(self.blank_button)
+        extra.addWidget(self.off_button)
+        extra.addStretch()
+        layout.addLayout(extra)
         layout.addStretch()
         layout.addLayout(bottom)
 
         for key, action in (("Y", lambda: self.answer(True)),
                             ("N", lambda: self.answer(False)),
                             ("D", self.mark_off),
+                            ("B", self.leave_blank),
                             ("Return", self.keep),
                             ("Enter", self.keep),
                             ("Backspace", self.go_back)):
@@ -207,14 +216,14 @@ class DayScreen(QWidget):
         self.summary.setColumnStretch(1, 1)
         self.summary.setHorizontalSpacing(20)
         self.summary.setVerticalSpacing(10)
-        back, go_over = QPushButton("← Back"), QPushButton("Go over answers")
+        back, edit = QPushButton("← Back"), QPushButton("Edit")
         back.clicked.connect(self.go_back)
-        go_over.clicked.connect(self.go_over)
+        edit.clicked.connect(self.edit)
 
         bottom = QHBoxLayout()
         bottom.addWidget(back)
         bottom.addStretch()
-        bottom.addWidget(go_over)
+        bottom.addWidget(edit)
 
         layout = QVBoxLayout(page)
         layout.setContentsMargins(28, 24, 28, 24)
@@ -276,9 +285,30 @@ class DayScreen(QWidget):
             return self.log.uses(item).get(self.day)
         return self.log.habits_on(self.day, area.name).get(item.name)
 
+    def edit(self) -> None:
+        """Choose between going over the day's answers again or deleting the day."""
+        box = QMessageBox(QMessageBox.Question, "Edit",
+                          f"What do you want to do with {short_date(self.day)}?", parent=self)
+        review = box.addButton("Review answers", QMessageBox.AcceptRole)
+        delete = box.addButton("Delete day", QMessageBox.DestructiveRole)
+        box.addButton(QMessageBox.Cancel)
+        box.setDefaultButton(review)
+        box.exec()
+        if box.clickedButton() is review:
+            self.go_over()
+        elif box.clickedButton() is delete:
+            self.delete_day()
+
     def go_over(self) -> None:
         self.history = []
         self.show_step(0)
+
+    def delete_day(self) -> None:
+        question = (f"Delete everything logged on {short_date(self.day)}: answers, notes, "
+                    "days off and tactic uses? This can't be undone.")
+        if QMessageBox.question(self, "Delete day", question) == QMessageBox.Yes:
+            self.log.delete_day(self.day)
+            self.load()
 
     def show_step(self, i: int) -> None:
         self.i = i
@@ -317,6 +347,7 @@ class DayScreen(QWidget):
             hints.append("Marked as a day off  ·  Enter to keep it")
         self.hint_label.setText("\n".join(hints))
         self.off_button.setVisible(area.days is not None)
+        self.blank_button.setVisible(previous is not None)  # if unanswered, Skip already leaves it blank
         self.pages.setCurrentIndex(0)
         self.focus_page()
 
@@ -340,6 +371,17 @@ class DayScreen(QWidget):
             self.log.save_use(item, self.day, done)
         else:
             self.log.save_habit(self.day, area.name, item.name, done)
+        self.advance()
+
+    def leave_blank(self) -> None:
+        """Delete the answer, as if the question had never been asked, and go on."""
+        if self.pages.currentIndex() != 0:
+            return
+        area, item = self.steps[self.i]
+        if isinstance(item, Tactic):
+            self.log.clear_use(item, self.day)
+        else:
+            self.log.clear_habit(self.day, area.name, item.name)
         self.advance()
 
     def mark_off(self) -> None:

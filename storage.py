@@ -145,6 +145,12 @@ class Log:
                 (day.isoformat(), area, habit, int(done)),
             )
 
+    def clear_habit(self, day: date, area: str, habit: str) -> None:
+        """Leave the habit unanswered that day."""
+        with self.con:
+            self.con.execute("DELETE FROM habit_log WHERE date = ? AND area = ? AND habit = ?",
+                             (day.isoformat(), area, habit))
+
     def habits_on(self, day: date, area: str) -> dict[str, bool]:
         rows = self.con.execute(
             "SELECT habit, done FROM habit_log WHERE date = ? AND area = ?",
@@ -166,6 +172,12 @@ class Log:
     def week_until(self, day: date) -> Records:
         """Records from that week's Monday until `day`: what is needed to score the day."""
         return self.habits_between(monday_of(day), day)
+
+    def delete_day(self, day: date) -> None:
+        """Forget everything logged that day: answers, notes, days off and tactic uses."""
+        with self.con:
+            for table in ("habit_log", "notes", "days_off", "tactic_days"):
+                self.con.execute(f"DELETE FROM {table} WHERE date = ?", (day.isoformat(),))
 
     # --- Days off (holidays...) ---
 
@@ -271,6 +283,12 @@ class Log:
         with self.con:
             self.con.execute("INSERT OR REPLACE INTO tactic_days VALUES (?, ?, ?)",
                              (tactic.id, day.isoformat(), int(used)))
+
+    def clear_use(self, tactic: Tactic, day: date) -> None:
+        """Leave unanswered whether the tactic was used that day."""
+        with self.con:
+            self.con.execute("DELETE FROM tactic_days WHERE tactic = ? AND date = ?",
+                             (tactic.id, day.isoformat()))
 
     def uses(self, tactic: Tactic) -> dict[date, bool]:
         rows = self.con.execute("SELECT date, used FROM tactic_days WHERE tactic = ?", (tactic.id,))
