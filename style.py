@@ -128,7 +128,7 @@ QHeaderView {{ background: {WHITE}; }}
 QHeaderView::section {{
     background: {WHITE}; color: {DARK_PURPLE}; border: none; padding: 6px 2px; font-size: 15px;
 }}
-QHeaderView::section:vertical {{ font-size: 17px; font-weight: 600; padding: 4px 12px; }}
+QHeaderView::section:vertical {{ font-size: 17px; font-weight: 600; padding: 0 12px; }}
 QTreeWidget QHeaderView::section {{ font-size: 17px; font-weight: 600; padding: 8px; }}
 QTableCornerButton::section {{ background: {WHITE}; border: none; }}
 

@@ -14,7 +14,7 @@ import calendar
 import sys
 from datetime import date, timedelta
 
-from PySide6.QtCore import QDate, QLocale, QSettings, QSize, Qt, Signal
+from PySide6.QtCore import QDate, QEvent, QLocale, QObject, QSettings, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QComboBox, QDateEdit, QFrame, QGridLayout, QHBoxLayout,
@@ -442,10 +442,11 @@ class MonthScreen(QWidget):
         self.table = QTableWidget()
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionMode(QAbstractItemView.NoSelection)
-        self.table.horizontalHeader().setMinimumSectionSize(24)
-        self.table.verticalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        self.table.verticalHeader().setMinimumSectionSize(32)
+        self.table.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Fixed)
+        self.table.verticalHeader().setSectionResizeMode(QHeaderView.Fixed)
         self.table.cellClicked.connect(self._cell_clicked)
+        self.table.viewport().installEventFilter(self)  # to keep the cells square when it is resized
 
         samples = "".join(
             f'<span style="background:{color}">&nbsp;&nbsp;&nbsp;&nbsp;</span>'
@@ -461,10 +462,10 @@ class MonthScreen(QWidget):
         layout.setContentsMargins(32, 20, 32, 28)
         layout.setSpacing(12)
         layout.addLayout(top)
-        layout.addWidget(self.table, 3)
+        layout.addWidget(self.table)
         layout.addWidget(key)
         layout.addWidget(QLabel("Notes of the month", objectName="section"))
-        layout.addWidget(self.notes, 2)
+        layout.addWidget(self.notes, 1)
 
     def move_by(self, delta: int) -> None:
         m = self.year * 12 + (self.month - 1) + delta
@@ -498,9 +499,6 @@ class MonthScreen(QWidget):
         t.setColumnCount(n_days + 1)
         t.setHorizontalHeaderLabels([f"{d.day}\n{WEEKDAYS[d.weekday()][0]}" for d in self.days] + ["Mean"])
         t.setVerticalHeaderLabels(list(scores_by_area))
-        header = t.horizontalHeader()
-        header.setSectionResizeMode(QHeaderView.Stretch)
-        header.setSectionResizeMode(n_days, QHeaderView.ResizeToContents)
         bold = QFont()
         bold.setBold(True)
 
@@ -528,6 +526,7 @@ class MonthScreen(QWidget):
             header = t.horizontalHeaderItem(self.days.index(today))
             header.setFont(bold)
             header.setText(header.text().replace("\n", "\n•"))
+        self._fit_cells()
 
         self.notes.clear()
         for day, area, text in notes:
@@ -538,6 +537,34 @@ class MonthScreen(QWidget):
     def _cell_clicked(self, row: int, col: int) -> None:
         if col < len(self.days):
             self.open_day.emit(self.days[col])
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is self.table.viewport() and event.type() == QEvent.Resize:
+            self._fit_cells()
+        return super().eventFilter(watched, event)
+
+    def _fit_cells(self) -> None:
+        """Make the day cells squares as wide as the table allows, and the table just tall enough."""
+        t, n_days = self.table, len(self.days)
+        if not n_days:
+            return
+        header, names = t.horizontalHeader(), t.verticalHeader()
+        mean_width = max(t.sizeHintForColumn(n_days), header.sectionSizeHint(n_days))
+        # Never smaller than the day numbers or the area names; below that, it scrolls sideways.
+        smallest = max([header.fontMetrics().horizontalAdvance("31") + 6]
+                       + [names.sectionSizeHint(r) for r in range(t.rowCount())])
+        header.setMinimumSectionSize(smallest)
+        names.setMinimumSectionSize(smallest)
+        side = max(smallest, (t.viewport().width() - mean_width) // n_days)
+        for col in range(n_days):
+            header.resizeSection(col, side)
+        # "Mean" takes whatever is left over, so the table fills its width exactly.
+        header.resizeSection(n_days, max(mean_width, t.viewport().width() - side * n_days))
+        names.setDefaultSectionSize(side)
+        height = header.height() + side * t.rowCount() + 2 * t.frameWidth()
+        if side * n_days + mean_width > t.viewport().width():
+            height += t.horizontalScrollBar().sizeHint().height()
+        t.setFixedHeight(height)
 
 
 # --- Review tab ---
